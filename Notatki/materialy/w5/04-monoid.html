@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semigroup, Monoid i Foldable · Haskell</title>
+<link rel="icon" type="image/svg+xml" href="../../logo.svg">
+<link rel="stylesheet" href="../../study.css?v=479a81850f">
+<script src="../../theme.js" defer></script></head>
+<body><header class="mast"><div class="mast-inner">
+<a href="../../../index.html" class="brand"><img src="../../logo.svg" width="34" height="34" alt=""><span>Haskell / Kurs</span></a>
+<nav class="site-nav" aria-label="Nawigacja główna"><a href="../index.html" aria-current="page">Materiały</a> <a href="../../quizy/index.html">Quizy</a>
+<button id="theme" type="button" hidden></button></nav>
+</div></header><main class="page"><div class="reader"><nav class="book-nav" aria-label="Rozdziały"><a href="../index.html">Spis wszystkich wykładów</a><h2>IO, funktory i monoidy</h2><ul class="chapters"><li><a href="README.html">Wprowadzenie</a></li><li><a href="01-io.html">IO i notacja do</a></li><li><a href="02-funktor.html">Functor: zmień wynik w kontekście</a></li><li><a href="03-applicative.html">Applicative: połącz wartości z tego samego kontekstu</a></li><li><a href="04-monoid.html" aria-current="page">Semigroup, Monoid i Foldable</a></li><li><a href="05-cwiczenia.html">Ćwiczenia do wykładu 5</a></li><li><a href="06-sciaga.html">Ściąga: IO, funktory i monoidy</a></li></ul></nav><article class="paper"><p class="eyebrow">Wykład 5 · IO, funktory i monoidy</p><h1>Semigroup, Monoid i Foldable</h1><h2>Prawa i przykłady</h2>
+<pre><code>(&lt;&gt;)   :: Semigroup a =&gt; a -&gt; a -&gt; a
+mempty :: Monoid a =&gt; a
+mconcat :: Monoid a =&gt; [a] -&gt; a
+
+(x &lt;&gt; y) &lt;&gt; z = x &lt;&gt; (y &lt;&gt; z)
+mempty &lt;&gt; x = x
+x &lt;&gt; mempty = x</code></pre>
+<p><code>Semigroup</code> daje operację łączną; <code>Monoid</code> dodaje neutralny element z obu stron. <strong>Łączność nie oznacza przemienności.</strong> Napisy można przegrupować, ale zamiana kolejności zmienia wynik: <code>&quot;ab&quot; &lt;&gt; &quot;cd&quot;</code> daje <code>&quot;abcd&quot;</code>, nie <code>&quot;cdab&quot;</code>. Odejmowanie nie jest łączne: <code>(8-3)-2 = 3</code>, ale <code>8-(3-2) = 7</code>.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Typ</th><th scope="col">Operacja</th><th scope="col">Element neutralny</th></tr></thead><tbody>
+<tr><td>Lista (także String)</td><td><code>++</code></td><td><code>[]</code></td></tr>
+<tr><td><code>Sum Integer</code></td><td>Dodawanie</td><td><code>Sum 0</code></td></tr>
+<tr><td><code>Product Integer</code></td><td>Mnożenie</td><td><code>Product 1</code></td></tr>
+<tr><td><code>Any</code></td><td>Logiczne lub</td><td><code>Any False</code></td></tr>
+<tr><td><code>All</code></td><td>Logiczne i</td><td><code>All True</code></td></tr>
+</tbody></table></div>
+<p><code>Sum</code>, <code>Product</code>, <code>Any</code> i <code>All</code> są w <code>Data.Monoid</code>. Opakowania rozróżniają operacje na tej samej reprezentacji; <code>getSum</code> i <code>getProduct</code> wydobywają liczbę.</p>
+<h2>Średnia: gromadź sumę i licznik, nie średnie</h2>
+<pre><code>data Stats = Stats Integer Integer deriving (Show, Eq)
+
+instance Semigroup Stats where
+  Stats c s &lt;&gt; Stats d t = Stats (c+d) (s+t)
+
+instance Monoid Stats where
+  mempty = Stats 0 0
+
+single :: Integer -&gt; Stats
+single x = Stats 1 x
+
+mean :: Stats -&gt; Maybe Double
+mean (Stats 0 _) = Nothing
+mean (Stats c s) = Just (fromInteger s / fromInteger c)</code></pre>
+<p>Dla grup <code>[1,2]</code> i <code>[6]</code> powstaje <code>Stats 2 3 &lt;&gt; Stats 1 6 = Stats 3 9</code>, więc średnia to 3, a nie średnia 1,5 i 6. Pusta grupa sama w sobie nie ma średniej. Tutaj suma jest w <code>Integer</code>, co unika błędów zaokrąglenia przy składaniu. Na slajdzie suma jest w <code>Double</code>: zmiana nawiasów przy liczbach zmiennoprzecinkowych może zmienić wynik.</p>
+<h2>foldMap: mapowanie plus łączenie</h2>
+<pre><code>import Data.Monoid (Sum(..))
+
+data Tree a = Empty | Node (Tree a) a (Tree a)
+
+instance Foldable Tree where
+  foldMap _ Empty = mempty
+  foldMap f (Node l x r) = foldMap f l &lt;&gt; f x &lt;&gt; foldMap f r
+
+t :: Tree Int
+t = Node (Node Empty 1 Empty) 2 (Node Empty 3 Empty)
+
+-- getSum (foldMap Sum t) = 6
+-- foldMap show t = &quot;123&quot;</code></pre>
+<p><code>foldMap :: (Foldable t, Monoid m) =&gt; (a -&gt; m) -&gt; t a -&gt; m</code>. W tym drzewie kolejność to <strong>lewo–korzeń–prawo</strong>. Zmiana kolejności zmieni napis, choć suma zwykłych liczb pozostanie ta sama. <code>length (Just &quot;abc&quot;)</code> daje 1 (jeden element w <code>Maybe</code>), a <code>length &lt;$&gt; Just &quot;abc&quot;</code> daje <code>Just 3</code> (liczysz znaki wewnątrz). Funkcje takie jak <code>maximum</code> mogą nadal być częściowe dla pustej struktury.</p><footer class="links paper-foot"><a href="03-applicative.html">Poprzedni rozdział</a> <a href="../../quizy/index.html?wyklad=5">Quiz z wykładu 5</a> <a href="05-cwiczenia.html">Następny rozdział</a></footer></article></div></main></body></html>

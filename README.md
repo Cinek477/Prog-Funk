@@ -1,6 +1,6 @@
 # Programowanie funkcyjne — Haskell
 
-Materiały do nauki podstaw Haskella oraz interaktywne quizy do wykładów 1–4.
+Materiały do nauki podstaw Haskella oraz interaktywne quizy do wykładów 1–5.
 
 - [Spis notatek](Notatki/README.md)
 - [Wykład 1](Notatki/w1/README.md)
@@ -8,7 +8,7 @@ Materiały do nauki podstaw Haskella oraz interaktywne quizy do wykładów 1–4
 - [Wykład 3](Notatki/w3/README.md)
 - [Instrukcja quizów](Notatki/quizy/README.md)
 
-[Materiały do nauki online](https://cinek477.github.io/Prog-Funk/Notatki/materialy/index.html) — pełne rozdziały z wykładów 1–4, przykłady i zadania z odsłanianymi odpowiedziami.
+[Materiały do nauki online](https://cinek477.github.io/Prog-Funk/Notatki/materialy/index.html) — pełne rozdziały z wykładów 1–5, przykłady i zadania z odsłanianymi odpowiedziami.
 
 ## Quizy
 
@@ -16,7 +16,7 @@ Materiały do nauki podstaw Haskella oraz interaktywne quizy do wykładów 1–4
 
 Po pobraniu repozytorium otwórz `Notatki/quizy/index.html` w przeglądarce. Quiz działa lokalnie bez internetu; nie wymaga instalacji zależności. Podgląd pliku HTML w serwisie GitHub pokazuje kod źródłowy, więc plik należy najpierw pobrać.
 
-Baza zawiera 437 pytań, tryb nauki i kartkówki, filtrowanie tematów oraz powtórki błędnych odpowiedzi.
+Baza zawiera 538 pytań, tryb nauki i kartkówki, filtrowanie tematów oraz powtórki błędnych odpowiedzi.
 
 ## Przykłady Haskella
 

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ściąga: IO, funktory i monoidy · Haskell</title>
+<link rel="icon" type="image/svg+xml" href="../../logo.svg">
+<link rel="stylesheet" href="../../study.css?v=479a81850f">
+<script src="../../theme.js" defer></script></head>
+<body><header class="mast"><div class="mast-inner">
+<a href="../../../index.html" class="brand"><img src="../../logo.svg" width="34" height="34" alt=""><span>Haskell / Kurs</span></a>
+<nav class="site-nav" aria-label="Nawigacja główna"><a href="../index.html" aria-current="page">Materiały</a> <a href="../../quizy/index.html">Quizy</a>
+<button id="theme" type="button" hidden></button></nav>
+</div></header><main class="page"><div class="reader"><nav class="book-nav" aria-label="Rozdziały"><a href="../index.html">Spis wszystkich wykładów</a><h2>IO, funktory i monoidy</h2><ul class="chapters"><li><a href="README.html">Wprowadzenie</a></li><li><a href="01-io.html">IO i notacja do</a></li><li><a href="02-funktor.html">Functor: zmień wynik w kontekście</a></li><li><a href="03-applicative.html">Applicative: połącz wartości z tego samego kontekstu</a></li><li><a href="04-monoid.html">Semigroup, Monoid i Foldable</a></li><li><a href="05-cwiczenia.html">Ćwiczenia do wykładu 5</a></li><li><a href="06-sciaga.html" aria-current="page">Ściąga: IO, funktory i monoidy</a></li></ul></nav><article class="paper"><p class="eyebrow">Wykład 5 · IO, funktory i monoidy</p><h1>Ściąga: IO, funktory i monoidy</h1><div class="table-wrap"><table><thead><tr><th scope="col">Potrzebujesz…</th><th scope="col">Użyj…</th></tr></thead><tbody>
+<tr><td>Wykonać dwie akcje i zignorować pierwszy wynik</td><td><code>a &gt;&gt; b</code></td></tr>
+<tr><td>Wybrać drugą akcję po uzyskaniu wyniku pierwszej</td><td><code>a &gt;&gt;= f</code> lub odpowiednie <code>do</code></td></tr>
+<tr><td>Zmienić jeden wynik w kontekście</td><td><code>f &lt;$&gt; x</code></td></tr>
+<tr><td>Zastosować opakowaną funkcję do opakowanego argumentu</td><td><code>ff &lt;*&gt; x</code></td></tr>
+<tr><td>Podnieść wartość do kontekstu</td><td><code>pure x</code></td></tr>
+<tr><td>Połączyć elementy jednego monoidu</td><td><code>mconcat xs</code></td></tr>
+<tr><td>Zamienić każdy element na monoid i połączyć</td><td><code>foldMap f xs</code></td></tr>
+</tbody></table></div>
+<pre><code>fmap  : (a -&gt; b)       -&gt; f a -&gt; f b
+&lt;*&gt;   : f (a -&gt; b)     -&gt; f a -&gt; f b
+&gt;&gt;=   : IO a -&gt; (a -&gt; IO b)  -&gt; IO b     [dla IO]
+&lt;&gt;    : a -&gt; a -&gt; a                    [dla Semigroup]</code></pre>
+<h2>Najczęstsze pułapki</h2>
+<ul>
+<li><code>IO a</code> jest akcją, nie jej wynikiem. <code>map print xs</code> tworzy listę akcji i sam nie drukuje.</li>
+<li><code>return</code> i <code>pure</code> nie przerywają bloku <code>do</code>.</li>
+<li><code>Functor Tree</code> oczekuje konstruktora typu; <code>Eq (Tree a)</code> oczekuje gotowego typu.</li>
+<li><code>(+ ) &lt;$&gt; Just 1</code> ma w środku funkcję, nie liczbę.</li>
+<li><code>Just Nothing</code> różni się od <code>Nothing</code>.</li>
+<li>Listowe <code>&lt;*&gt;</code> daje wszystkie kombinacje; <code>Either</code> zachowuje pierwszy lewy wynik.</li>
+<li>Łączność dotyczy nawiasów, przemienność kolejności. GHC samych praw instancji nie sprawdza.</li>
+<li><code>length (Just xs)</code> liczy jedno opakowane pole; <code>length &lt;$&gt; Just xs</code> liczy elementy w <code>xs</code>.</li>
+</ul>
+<h2>Jak sprawdzać w GHCi</h2>
+<ul>
+<li><code>:type (length &lt;$&gt; getLine)</code> pokaże <code>IO Int</code>; nie uruchamia akcji.</li>
+<li><code>:kind Either String</code> pokaże konstruktor z brakującym jednym parametrem.</li>
+<li><code>:info Applicative</code> pokaże klasę, metody i widoczne instancje.</li>
+<li><code>import Data.Monoid</code> udostępni m.in. <code>Sum</code>, <code>Product</code>, <code>Any</code> i <code>All</code>.</li>
+</ul><footer class="links paper-foot"><a href="05-cwiczenia.html">Poprzedni rozdział</a> <a href="../../quizy/index.html?wyklad=5">Quiz z wykładu 5</a></footer></article></div></main></body></html>

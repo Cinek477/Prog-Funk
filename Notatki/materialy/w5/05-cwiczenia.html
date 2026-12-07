@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ćwiczenia do wykładu 5 · Haskell</title>
+<link rel="icon" type="image/svg+xml" href="../../logo.svg">
+<link rel="stylesheet" href="../../study.css?v=479a81850f">
+<script src="../../theme.js" defer></script></head>
+<body><header class="mast"><div class="mast-inner">
+<a href="../../../index.html" class="brand"><img src="../../logo.svg" width="34" height="34" alt=""><span>Haskell / Kurs</span></a>
+<nav class="site-nav" aria-label="Nawigacja główna"><a href="../index.html" aria-current="page">Materiały</a> <a href="../../quizy/index.html">Quizy</a>
+<button id="theme" type="button" hidden></button></nav>
+</div></header><main class="page"><div class="reader"><nav class="book-nav" aria-label="Rozdziały"><a href="../index.html">Spis wszystkich wykładów</a><h2>IO, funktory i monoidy</h2><ul class="chapters"><li><a href="README.html">Wprowadzenie</a></li><li><a href="01-io.html">IO i notacja do</a></li><li><a href="02-funktor.html">Functor: zmień wynik w kontekście</a></li><li><a href="03-applicative.html">Applicative: połącz wartości z tego samego kontekstu</a></li><li><a href="04-monoid.html">Semigroup, Monoid i Foldable</a></li><li><a href="05-cwiczenia.html" aria-current="page">Ćwiczenia do wykładu 5</a></li><li><a href="06-sciaga.html">Ściąga: IO, funktory i monoidy</a></li></ul></nav><article class="paper"><p class="eyebrow">Wykład 5 · IO, funktory i monoidy</p><h1>Ćwiczenia do wykładu 5</h1><p>Zapisz odpowiedzi na kartce, zanim rozwiniesz rozwiązania. Przy pytaniach o IO podaj osobno efekt i zwracany wynik.</p>
+<h2>A. IO i do</h2>
+<ol start="1">
+<li>Jakie typy mają <code>getLine</code>, <code>getLine &gt;&gt;= putStrLn</code> i <code>putStrLn &quot;?&quot; &gt;&gt; getLine</code>?</li>
+<li>Czy <code>length (map print [3,4])</code> wypisuje 3 i 4?</li>
+<li>Co zrobi <code>pure () &gt;&gt; putStrLn &quot;dalej&quot;</code>?</li>
+<li>Zapisz <code>do { s &lt;- getLine; putStrLn (s ++ &quot;!&quot;) }</code> przez operator i lambdę.</li>
+<li>Dlaczego <code>do { let s = getLine; putStrLn s }</code> nie działa?</li>
+</ol>
+<details><summary>Rozwiązania A</summary>
+<ol start="1">
+<li>Odpowiednio <code>IO String</code>, <code>IO ()</code>, <code>IO String</code>.</li>
+<li>Nie. Wynik to liczba 2, a elementy listy to opisy akcji.</li>
+<li>Wypisze <code>dalej</code>. Pierwsza akcja nie ma efektu.</li>
+<li><code>getLine &gt;&gt;= \s -&gt; putStrLn (s ++ &quot;!&quot;)</code>.</li>
+<li>Nazwa <code>s</code> ma typ <code>IO String</code>, a funkcja potrzebuje <code>String</code>. Użyj <code>s &lt;- getLine</code>.</li>
+</ol>
+</details>
+<h2>B. Functor i Applicative</h2>
+<ol start="6">
+<li>Co daje <code>fmap (fmap (+1)) [Just 2, Nothing]</code>?</li>
+<li>Jakiego rodzaju wymaga <code>Functor</code>: <code>Type</code> czy <code>Type -&gt; Type</code>? Który nagłówek pasuje do drzewa?</li>
+<li>Rozpisz wynik <code>(,) &lt;$&gt; [1,2] &lt;*&gt; [&#x27;x&#x27;,&#x27;y&#x27;]</code>.</li>
+<li>Wyjaśnij różnicę między <code>safeDiv &lt;$&gt; Just 6 &lt;*&gt; Just 0</code> a <code>safeDiv &lt;$&gt; Just 6 &lt;*&gt; Nothing</code>.</li>
+<li>Co daje <code>(+) &lt;$&gt; (Left &quot;x&quot; :: Either String Int) &lt;*&gt; Left &quot;y&quot;</code>?</li>
+<li>Które prawo łamie <code>fmap</code>, które odwraca listę nawet dla <code>id</code>?</li>
+</ol>
+<details><summary>Rozwiązania B</summary>
+<ol start="6">
+<li><code>[Just 3,Nothing]</code>: pierwsze mapowanie przechodzi listę, drugie przekształca ewentualną liczbę.</li>
+<li><code>Type -&gt; Type</code>: <code>instance Functor Tree where ...</code>, bez parametru wartości.</li>
+<li><code>[(1,&#x27;x&#x27;),(1,&#x27;y&#x27;),(2,&#x27;x&#x27;),(2,&#x27;y&#x27;)]</code>. Każde połączenie w tej kolejności.</li>
+<li><code>Just Nothing</code> oznacza że oba argumenty były dostępne, ale dzielenie nic nie zwróciło. <code>Nothing</code> oznacza brak argumentu.</li>
+<li><code>Left &quot;x&quot;</code>. Standardowe <code>Either</code> zachowuje pierwszy błąd.</li>
+<li>Identyczność. Taka implementacja zazwyczaj łamie też złożenie.</li>
+</ol>
+</details>
+<h2>C. Monoid i Foldable</h2>
+<ol start="12">
+<li>Podaj <code>mempty</code> dla listy, <code>Sum Integer</code>, <code>Product Integer</code>.</li>
+<li>Podaj kontrprzykład wykazujący, że odejmowanie nie jest łączne.</li>
+<li>Jakie są wyniki <code>length (Just &quot;abc&quot;)</code> oraz <code>length &lt;$&gt; Just &quot;abc&quot;</code>?</li>
+<li>Co daje <code>foldMap show t</code> dla drzewa z 1 po lewej, 2 w korzeniu i 3 po prawej, jeśli <code>foldMap</code> używa porządku inorder?</li>
+<li>Policz <code>Stats</code> dla <code>[2,4]</code> i <code>[9]</code>, a potem średnią całości.</li>
+</ol>
+<details><summary>Rozwiązania C</summary>
+<ol start="12">
+<li><code>[]</code>, <code>Sum 0</code>, <code>Product 1</code>.</li>
+<li><code>(8-3)-2 = 3</code>, ale <code>8-(3-2) = 7</code>.</li>
+<li><code>1</code> i <code>Just 3</code>: pierwszy liczy elementy w <code>Maybe</code>, drugi długość opakowanego tekstu.</li>
+<li><code>&quot;123&quot;</code>. Każdy wynik <code>show</code> jest napisem, łączymy je przez konkatenację.</li>
+<li><code>Stats 2 6 &lt;&gt; Stats 1 9 = Stats 3 15</code>, czyli średnia 5.</li>
+</ol>
+<p><a href="../../quizy/index.html?wyklad=5">Przejdź do quizu z wykładu 5</a>.</p>
+</details><footer class="links paper-foot"><a href="04-monoid.html">Poprzedni rozdział</a> <a href="../../quizy/index.html?wyklad=5">Quiz z wykładu 5</a> <a href="06-sciaga.html">Następny rozdział</a></footer></article></div></main></body></html>

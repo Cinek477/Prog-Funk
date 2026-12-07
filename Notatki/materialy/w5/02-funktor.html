@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Functor: zmień wynik w kontekście · Haskell</title>
+<link rel="icon" type="image/svg+xml" href="../../logo.svg">
+<link rel="stylesheet" href="../../study.css?v=479a81850f">
+<script src="../../theme.js" defer></script></head>
+<body><header class="mast"><div class="mast-inner">
+<a href="../../../index.html" class="brand"><img src="../../logo.svg" width="34" height="34" alt=""><span>Haskell / Kurs</span></a>
+<nav class="site-nav" aria-label="Nawigacja główna"><a href="../index.html" aria-current="page">Materiały</a> <a href="../../quizy/index.html">Quizy</a>
+<button id="theme" type="button" hidden></button></nav>
+</div></header><main class="page"><div class="reader"><nav class="book-nav" aria-label="Rozdziały"><a href="../index.html">Spis wszystkich wykładów</a><h2>IO, funktory i monoidy</h2><ul class="chapters"><li><a href="README.html">Wprowadzenie</a></li><li><a href="01-io.html">IO i notacja do</a></li><li><a href="02-funktor.html" aria-current="page">Functor: zmień wynik w kontekście</a></li><li><a href="03-applicative.html">Applicative: połącz wartości z tego samego kontekstu</a></li><li><a href="04-monoid.html">Semigroup, Monoid i Foldable</a></li><li><a href="05-cwiczenia.html">Ćwiczenia do wykładu 5</a></li><li><a href="06-sciaga.html">Ściąga: IO, funktory i monoidy</a></li></ul></nav><article class="paper"><p class="eyebrow">Wykład 5 · IO, funktory i monoidy</p><h1>Functor: zmień wynik w kontekście</h1><h2>Typ i rodzaj typu</h2>
+<pre><code>fmap :: Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
+(&lt;$&gt;) :: Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b</code></pre>
+<p><code>f</code> jest konstruktorem typu o rodzaju <code>Type -&gt; Type</code> (w GHCi często <code>* -&gt; *</code>). Polecenie <code>:kind Maybe</code> opisuje konstruktor czekający na parametr, a <code>:kind Maybe Int</code> gotowy typ. <code>Either</code> potrzebuje dwóch parametrów, więc jego instancja to <code>Functor (Either e)</code>: typ błędu jest już ustalony.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Kontekst</th><th scope="col">Co robi fmap?</th></tr></thead><tbody>
+<tr><td><code>[]</code></td><td>Przekształca elementy jak map, zachowując pozycje.</td></tr>
+<tr><td><code>Maybe</code></td><td>Działa na polu Just, pozostawia Nothing.</td></tr>
+<tr><td><code>Either e</code></td><td>Zmienia Right, zachowuje Left.</td></tr>
+<tr><td><code>IO</code></td><td>Buduje akcję wykonującą pierwotną akcję i przekształcającą jej wynik.</td></tr>
+</tbody></table></div>
+<pre><code>fmap (+1) (Just 3)                         -- Just 4
+fmap (+1) (Left &quot;blad&quot; :: Either String Int) -- Left &quot;blad&quot;
+fmap (fmap (*2)) [Just 1, Nothing, Just 3] -- [Just 2,Nothing,Just 6]
+lineLength = length &lt;$&gt; getLine           -- IO Int</code></pre>
+<p>Dwa <code>fmap</code> odpowiadają dwóm warstwom: zewnętrzne obsługuje listę, wewnętrzne <code>Maybe</code>. Gdy masz <code>IO (Maybe Int)</code>, do zmiany liczby też potrzebujesz dwóch warstw.</p>
+<h2>Własny funktor dla drzewa</h2>
+<pre><code>data Tree a = Empty | Node (Tree a) a (Tree a)
+  deriving (Show, Eq)
+
+instance Functor Tree where
+  fmap _ Empty = Empty
+  fmap f (Node l x r) = Node (fmap f l) (f x) (fmap f r)</code></pre>
+<p>Nie pisz <code>instance Functor (Tree a)</code>: <code>Tree a</code> jest gotowym typem, a klasa potrzebuje konstruktora. Porównaj z <code>instance Eq a =&gt; Eq (Tree a)</code>, gdzie <code>Eq</code> oczekuje gotowego typu. Mapowanie zachowuje kształt, ale nie porządek wartości: <code>fmap negate</code> może zniszczyć porządek BST.</p>
+<h2>Prawa: kompilacja to za mało</h2>
+<ul>
+<li>Identyczność: <code>fmap id = id</code>.</li>
+<li>Złożenie: <code>fmap (g . f) = fmap g . fmap f</code>.</li>
+</ul>
+<p>Implementacja <code>Rev (reverse (map f xs))</code> dla opakowania listy ma właściwy typ, ale odwraca listę nawet dla <code>id</code>. Łamie też złożenie: jedno mapowanie odwraca raz, a dwa mapowania odwracają dwa razy. GHC nie udowadnia tych praw przy kompilacji.</p><footer class="links paper-foot"><a href="01-io.html">Poprzedni rozdział</a> <a href="../../quizy/index.html?wyklad=5">Quiz z wykładu 5</a> <a href="03-applicative.html">Następny rozdział</a></footer></article></div></main></body></html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IO i notacja do · Haskell</title>
+<link rel="icon" type="image/svg+xml" href="../../logo.svg">
+<link rel="stylesheet" href="../../study.css?v=479a81850f">
+<script src="../../theme.js" defer></script></head>
+<body><header class="mast"><div class="mast-inner">
+<a href="../../../index.html" class="brand"><img src="../../logo.svg" width="34" height="34" alt=""><span>Haskell / Kurs</span></a>
+<nav class="site-nav" aria-label="Nawigacja główna"><a href="../index.html" aria-current="page">Materiały</a> <a href="../../quizy/index.html">Quizy</a>
+<button id="theme" type="button" hidden></button></nav>
+</div></header><main class="page"><div class="reader"><nav class="book-nav" aria-label="Rozdziały"><a href="../index.html">Spis wszystkich wykładów</a><h2>IO, funktory i monoidy</h2><ul class="chapters"><li><a href="README.html">Wprowadzenie</a></li><li><a href="01-io.html" aria-current="page">IO i notacja do</a></li><li><a href="02-funktor.html">Functor: zmień wynik w kontekście</a></li><li><a href="03-applicative.html">Applicative: połącz wartości z tego samego kontekstu</a></li><li><a href="04-monoid.html">Semigroup, Monoid i Foldable</a></li><li><a href="05-cwiczenia.html">Ćwiczenia do wykładu 5</a></li><li><a href="06-sciaga.html">Ściąga: IO, funktory i monoidy</a></li></ul></nav><article class="paper"><p class="eyebrow">Wykład 5 · IO, funktory i monoidy</p><h1>IO i notacja do</h1><h2>Akcja to wartość, wynik powstaje przy wykonaniu</h2>
+<p><code>getLine :: IO String</code> opisuje odczyt jednego wiersza. <code>putStrLn :: String -&gt; IO ()</code> tworzy akcję drukowania. <code>()</code> to typ jednostkowy: drukowanie nie zwraca przydatnej wartości, ale ma efekt. <code>IO String</code> nie jest <code>String</code> i nie można go dokleić przez <code>++</code>.</p>
+<pre><code>actions :: [IO ()]
+actions = [putStrLn &quot;A&quot;, putStrLn &quot;B&quot;, putStrLn &quot;C&quot;]</code></pre>
+<p><code>length actions</code> daje 3, bez wypisywania czegokolwiek przez te akcje. <code>sequence_ actions</code> tworzy jedną akcję, która przy wykonaniu wypisuje A, B i C. Uruchomienie programu wykonuje akcję <code>main</code>; GHCi wykonuje także akcje wpisane jako polecenia.</p>
+<h2>Sekwencja czy zależność?</h2>
+<pre><code>-- Typy wyspecjalizowane do IO:
+(&gt;&gt;)  :: IO a -&gt; IO b -&gt; IO b
+(&gt;&gt;=) :: IO a -&gt; (a -&gt; IO b) -&gt; IO b</code></pre>
+<p><code>a &gt;&gt; b</code> wykonuje obie akcje i pomija <strong>wynik</strong> pierwszej. Nie pomija jej efektu. <code>a &gt;&gt;= f</code> wykonuje pierwszą akcję i przekazuje wynik funkcji budującej następną akcję. Dlatego <code>getLine &gt;&gt;= putStrLn</code> działa, a <code>getLine &gt;&gt; putStrLn</code> ma zły typ: po <code>&gt;&gt;</code> musi stać gotowa akcja.</p>
+<pre><code>shout :: IO ()
+shout = do
+  putStrLn &quot;Podaj tekst:&quot;
+  line &lt;- getLine
+  let msg = line ++ &quot;!&quot;
+  putStrLn msg</code></pre>
+<div class="table-wrap"><table><thead><tr><th scope="col">Zapis</th><th scope="col">Co znaczy?</th></tr></thead><tbody>
+<tr><td><code>a</code> przed kolejną linią</td><td>Wykonaj akcję, pomiń wynik: <code>a &gt;&gt; ...</code>.</td></tr>
+<tr><td><code>x &lt;- a</code></td><td>Wykonaj akcję i nazwij jej wynik: <code>a &gt;&gt;= \x -&gt; ...</code>.</td></tr>
+<tr><td><code>let x = e</code></td><td>Nadaj nazwę wyrażeniu; nie wykonuj akcji.</td></tr>
+<tr><td>Ostatnia linia</td><td>Jest akcją i określa typ wyniku bloku.</td></tr>
+</tbody></table></div>
+<p><code>let line = getLine</code> wiąże nazwę typu <code>IO String</code>, a <code>line &lt;- getLine</code> nazwę typu <code>String</code>. Ani jedno, ani drugie nie jest mutowaniem zmiennej. <code>return x</code> (tutaj tak jak <code>pure x</code>) tworzy akcję bez efektu z wynikiem <code>x</code>; nie kończy funkcji jak w C. <code>pure () &gt;&gt; putStrLn &quot;dalej&quot;</code> nadal wypisze <code>dalej</code>.</p>
+<h2>Czysty środek, wejście i wyjście na brzegu</h2>
+<pre><code>import Text.Read (readMaybe)
+
+answer :: Maybe Int -&gt; String
+answer Nothing = &quot;To nie jest liczba&quot;
+answer (Just n)
+  | even n    = &quot;Parzysta&quot;
+  | otherwise = &quot;Nieparzysta&quot;
+
+main :: IO ()
+main = do
+  line &lt;- getLine
+  putStrLn (answer (readMaybe line))</code></pre>
+<p><code>answer</code> można sprawdzić wprost dla <code>Nothing</code> i <code>Just 4</code>, bez symulowania klawiatury. <code>readMaybe &quot;abc&quot; :: Maybe Int</code> daje <code>Nothing</code>, podczas gdy wymuszenie <code>read &quot;abc&quot; :: Int</code> zgłasza wyjątek.</p>
+<h2>Powtarzanie i listy akcji</h2>
+<pre><code>import Text.Read (readMaybe)
+
+askInt :: IO Int
+askInt = do
+  line &lt;- getLine
+  case readMaybe line of
+    Just n  -&gt; pure n
+    Nothing -&gt; putStrLn &quot;Sprobuj ponownie&quot; &gt;&gt; askInt</code></pre>
+<p>Obie gałęzie mają typ <code>IO Int</code>. Po błędnym wejściu ponownie uruchamiasz tę samą akcję. Dla skończonych list <code>mapM_ print xs</code> zachowuje się jak <code>sequence_ (map print xs)</code>. Z kolei <code>foldr (&gt;&gt;) (pure ()) actions</code> składa akcje od pierwszej do ostatniej: <code>a &gt;&gt; (b &gt;&gt; (c &gt;&gt; pure ()))</code>. Nawiasy od prawej nie odwracają wykonania.</p><footer class="links paper-foot"><a href="README.html">Poprzedni rozdział</a> <a href="../../quizy/index.html?wyklad=5">Quiz z wykładu 5</a> <a href="02-funktor.html">Następny rozdział</a></footer></article></div></main></body></html>

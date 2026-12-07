@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Applicative: połącz wartości z tego samego kontekstu · Haskell</title>
+<link rel="icon" type="image/svg+xml" href="../../logo.svg">
+<link rel="stylesheet" href="../../study.css?v=479a81850f">
+<script src="../../theme.js" defer></script></head>
+<body><header class="mast"><div class="mast-inner">
+<a href="../../../index.html" class="brand"><img src="../../logo.svg" width="34" height="34" alt=""><span>Haskell / Kurs</span></a>
+<nav class="site-nav" aria-label="Nawigacja główna"><a href="../index.html" aria-current="page">Materiały</a> <a href="../../quizy/index.html">Quizy</a>
+<button id="theme" type="button" hidden></button></nav>
+</div></header><main class="page"><div class="reader"><nav class="book-nav" aria-label="Rozdziały"><a href="../index.html">Spis wszystkich wykładów</a><h2>IO, funktory i monoidy</h2><ul class="chapters"><li><a href="README.html">Wprowadzenie</a></li><li><a href="01-io.html">IO i notacja do</a></li><li><a href="02-funktor.html">Functor: zmień wynik w kontekście</a></li><li><a href="03-applicative.html" aria-current="page">Applicative: połącz wartości z tego samego kontekstu</a></li><li><a href="04-monoid.html">Semigroup, Monoid i Foldable</a></li><li><a href="05-cwiczenia.html">Ćwiczenia do wykładu 5</a></li><li><a href="06-sciaga.html">Ściąga: IO, funktory i monoidy</a></li></ul></nav><article class="paper"><p class="eyebrow">Wykład 5 · IO, funktory i monoidy</p><h1>Applicative: połącz wartości z tego samego kontekstu</h1><h2>Po pierwszym argumencie zostaje funkcja</h2>
+<pre><code>pure  :: Applicative f =&gt; a -&gt; f a
+(&lt;*&gt;) :: Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b</code></pre>
+<p>Dla <code>(+)</code> i <code>Just 2</code> użycie <code>(+ ) &lt;$&gt; Just 2</code> daje funkcję dodającą 2 <strong>wewnątrz</strong> <code>Maybe</code>. Typ wyniku to <code>Num a =&gt; Maybe (a -&gt; a)</code>. Dopiero <code>&lt;*&gt;</code> potrafi użyć tak opakowanej funkcji. <code>f &lt;$&gt; x &lt;*&gt; y</code> grupuje się jako <code>(f &lt;$&gt; x) &lt;*&gt; y</code>. Wszystkie konteksty muszą być tego samego rodzaju.</p>
+<pre><code>(+) &lt;$&gt; Just 2 &lt;*&gt; Just 4                         -- Just 6
+(*) &lt;$&gt; Just 2 &lt;*&gt; Nothing                        -- Nothing
+(+) &lt;$&gt; [1,2] &lt;*&gt; [10,20]                         -- [11,21,12,22]
+(+) &lt;$&gt; (Left &quot;imie&quot; :: Either String Int)
+    &lt;*&gt; (Left &quot;wiek&quot; :: Either String Int)        -- Left &quot;imie&quot;</code></pre>
+<p>Zwykły listowy <code>Applicative</code> bierze wszystkie kombinacje, nie paruje pozycji jak <code>zipWith</code>. <code>Either</code> zwraca pierwszy <code>Left</code> od lewej; standardowa instancja nie zbiera wszystkich komunikatów. <code>pure 7 :: Maybe Int</code> daje <code>Just 7</code>; <code>pure 7 :: [Int]</code> daje <code>[7]</code>; <code>pure 7 :: IO Int</code> daje akcję bez efektu z wynikiem 7. Każdy <code>Applicative</code> musi też być funktorem.</p>
+<h2>Walidacja formularza</h2>
+<pre><code>import Text.Read (readMaybe)
+
+data Person = Person String Int deriving (Show, Eq)
+
+validName :: String -&gt; Maybe String
+validName &quot;&quot; = Nothing
+validName xs = Just xs
+
+validAge :: String -&gt; Maybe Int
+validAge s = case readMaybe s of
+  Just n | n &gt;= 0 -&gt; Just n
+  _               -&gt; Nothing
+
+mkPerson :: String -&gt; String -&gt; Maybe Person
+mkPerson n a = Person &lt;$&gt; validName n &lt;*&gt; validAge a</code></pre>
+<p><code>Person</code> jest funkcją dwóch argumentów. Po pierwszym etapie masz <code>Maybe (Int -&gt; Person)</code>, po drugim <code>Maybe Person</code>. <code>mkPerson &quot;Ada&quot; &quot;20&quot;</code> daje <code>Just (Person &quot;Ada&quot; 20)</code>, a pusty tekst zamiast imienia lub niepoprawny wiek daje <code>Nothing</code>.</p>
+<h2>Granica: niezależne konteksty, zależny wynik</h2>
+<pre><code>safeDiv :: Integer -&gt; Integer -&gt; Maybe Integer
+safeDiv _ 0 = Nothing
+safeDiv x y = Just (x `div` y)
+
+-- safeDiv &lt;$&gt; Just 6 &lt;*&gt; Just 0  daje Just Nothing
+-- safeDiv &lt;$&gt; Just 6 &lt;*&gt; Nothing daje Nothing</code></pre>
+<p>W pierwszym przypadku oba argumenty są dostępne, więc wywołanie dochodzi do skutku i samo zgłasza brak wyniku. W drugim brakuje argumentu. To dwa różne miejsca w typie <code>Maybe (Maybe Integer)</code>.</p>
+<p>Dwie akcje odczytu można połączyć jako <code>(,) &lt;$&gt; getLine &lt;*&gt; getLine</code>: dla <code>IO</code> wykonają się kolejno, a obie są już określone. Jeśli drugi krok ma zależeć od treści pierwszego (np. po odczytaniu imienia wypisz powitanie), użyj <code>&gt;&gt;=</code> lub <code>do</code> z wiązaniem wyniku.</p><footer class="links paper-foot"><a href="02-funktor.html">Poprzedni rozdział</a> <a href="../../quizy/index.html?wyklad=5">Quiz z wykładu 5</a> <a href="04-monoid.html">Następny rozdział</a></footer></article></div></main></body></html>

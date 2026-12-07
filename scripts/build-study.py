@@ -14,6 +14,7 @@ catalog = [
     ('w2', 'Listy i rekurencja', 'Aplikacja częściowa, leniwość, praca z listami i akumulatory.'),
     ('w3', 'Funkcje wyższego rzędu', 'Lambdy, map, filter, foldy i przetwarzanie kolekcji.'),
     ('w4', 'Typy algebraiczne', 'Konstruktory, Maybe, drzewa, klasy typów i moduły.'),
+    ('w5', 'IO, funktory i monoidy', 'Notacja do, Functor, Applicative, Semigroup, Monoid i Foldable.'),
     ('uzupelnienia', 'Materiały uzupełniające', 'Narzędzia Haskella i dodatkowe przykłady pracy z listami.'),
 ]
 groups = {}
@@ -178,7 +179,7 @@ def overview(out, home):
              f'<div class="links"><a class="action" href="{href(out, targets[groups["w1"][0]])}">Zacznij od wykładu 1</a>'
              f'{link(out, notes / "quizy" / "index.html", "Przejdź do quizów")}</div></div>'
              '<aside class="cover-note"><h2>Jak się uczyć?</h2><p>Spróbuj przewidzieć wynik, zanim uruchomisz przykład w GHCi. W rozdziałach z ćwiczeniami odsłoń rozwiązania dopiero po własnej próbie.</p></aside></section>'
-             if home else '<h1>Materiały do nauki</h1><p class="lead">Pełne rozdziały, przykłady i ćwiczenia do wykładów 1–4.</p>')
+             if home else '<h1>Materiały do nauki</h1><p class="lead">Pełne rozdziały, przykłady i ćwiczenia do wykładów 1–5.</p>')
     rows = []
     for folder, title, desc in catalog:
         label = f'Wykład {folder[1:]}' if folder.startswith('w') else 'Dodatki'
