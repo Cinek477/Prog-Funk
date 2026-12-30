@@ -2,7 +2,7 @@
 
 Otwórz [index.html](index.html) w przeglądarce (np. dwuklikiem w Eksploratorze).
 
-- 538 zadań: 77 do wykładu 1, 164 do wykładu 2, 96 do wykładu 3, 100 do wykładu 4 i 101 do wykładu 5. W tym 106 z uzupełnianiem luk.
+- 638 zadań: 77 do wykładu 1, 164 do wykładu 2, 96 do wykładu 3, 100 do wykładu 4, 101 do wykładu 5 i 100 do wykładu 6. W tym 126 z uzupełnianiem luk.
 - Osobne zestawy wykładów lub zestaw mieszany; 10, 20, 30, 50, 100 albo wszystkie dostępne pytania.
 - Filtr: zadania z kodem (domyślnie), tylko uzupełnianie kodu lub pełna baza z pytaniami pojęciowymi.
 - Tryb nauki: po sprawdzeniu pytania pojawiają się rozwiązanie i wyjaśnienie.
@@ -38,3 +38,5 @@ Wybierz „Wykład 3” w polu Zestaw. Dodano 96 pytań: 55 obliczeń sprawdzony
 Wykład 4 ma 100 pytań, w tym 24 z uzupełnianiem kodu. Możesz zawęzić rundę do konstruktorów i Maybe, drzew, klas albo modułów.
 
 Wykład 5 ma 101 pytań, w tym 17 z uzupełnianiem kodu. Filtry obejmują IO, Functor, Applicative oraz Monoid i Foldable.
+
+[Wykład 6 — monady](index.html?wyklad=6): 50 zadań z wynikami, 15 z typami, 15 pojęciowych i 20 z lukami. Tematy: bind, składanie Kleisliego, do, Maybe, Either, eval, listy, mapM, Logged, prawa monady, State i parsery.

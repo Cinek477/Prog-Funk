@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wykład 6 — Monady · Haskell</title>
+<link rel="icon" type="image/svg+xml" href="../../logo.svg">
+<link rel="stylesheet" href="../../study.css?v=479a81850f">
+<script src="../../theme.js" defer></script></head>
+<body><header class="mast"><div class="mast-inner">
+<a href="../../../index.html" class="brand"><img src="../../logo.svg" width="34" height="34" alt=""><span>Haskell / Kurs</span></a>
+<nav class="site-nav" aria-label="Nawigacja główna"><a href="../index.html" aria-current="page">Materiały</a> <a href="../../quizy/index.html">Quizy</a>
+<button id="theme" type="button" hidden></button></nav>
+</div></header><main class="page"><div class="reader"><nav class="book-nav" aria-label="Rozdziały"><a href="../index.html">Spis wszystkich wykładów</a><h2>Monady</h2><ul class="chapters"><li><a href="README.html" aria-current="page">Wprowadzenie</a></li></ul></nav><article class="paper"><p class="eyebrow">Wykład 6 · Monady</p><h1>Wykład 6 — Monady</h1><p><a href="../../quizy/index.html?wyklad=6">Quiz z wykładu 6</a></p>
+<h2>Jak połączyć dwa kroki, które mogą się nie udać?</h2>
+<p>Spójrz na typy. Obie funkcje przyjmują liczbę, ale każda zwraca wynik w kontekście Maybe. Dlatego zwykłe składanie dec . half nie działa: dec oczekuje Int, a nie Maybe Int.</p>
+<pre><code>import Control.Monad (join, (&gt;=&gt;), (&lt;=&lt;))
+
+half, dec :: Int -&gt; Maybe Int
+half x | even x    = Just (x `div` 2)
+       | otherwise = Nothing
+dec x | x &gt; 0     = Just (x-1)
+      | otherwise = Nothing
+
+chain :: Int -&gt; Maybe Int
+chain = half &gt;=&gt; dec &gt;=&gt; half</code></pre>
+<div class="table-wrap"><table><thead><tr><th scope="col">Wejście</th><th scope="col">Pierwsze half</th><th scope="col">dec</th><th scope="col">Drugie half</th></tr></thead><tbody>
+<tr><td>10</td><td>Just 5</td><td>Just 4</td><td>Just 2</td></tr>
+<tr><td>5</td><td>Nothing</td><td>—</td><td>—</td></tr>
+<tr><td>0</td><td>Just 0</td><td>Nothing</td><td>—</td></tr>
+<tr><td>8</td><td>Just 4</td><td>Just 3</td><td>Nothing</td></tr>
+</tbody></table></div>
+<h2>Który operator wybrać?</h2>
+<ul>
+<li><code>fmap</code> stosuje zwykłą funkcję do zawartości. Jeśli funkcja zwraca Maybe, dostajesz dwie warstwy: <code>half &lt;$&gt; Just 7</code> daje <code>Just Nothing</code>.</li>
+<li><code>&gt;&gt;=</code> łączy gotowe obliczenie z funkcją. <code>Just 7 &gt;&gt;= half</code> daje <code>Nothing</code>. To samo co <code>join (fmap half (Just 7))</code>.</li>
+<li><code>&gt;=&gt;</code> składa dwie funkcje. <code>(half &gt;=&gt; dec) 8</code> to <code>half 8 &gt;&gt;= dec</code>. W wersji <code>dec &lt;=&lt; half</code> kolejność zapisu jest odwrotna.</li>
+<li><code>&gt;&gt;</code> odrzuca wartość pierwszego kroku, ale zachowuje jego efekt. <code>Nothing &gt;&gt; Just 9</code> nadal daje <code>Nothing</code>.</li>
+</ul>
+<h2>Notacja do</h2>
+<pre><code>safeDiv :: Int -&gt; Int -&gt; Maybe Int
+safeDiv _ 0 = Nothing
+safeDiv x y = Just (div x y)
+
+calc :: Int -&gt; Int -&gt; Maybe Int
+calc a b = do
+  x &lt;- safeDiv 100 a
+  let y = x + 1
+  z &lt;- safeDiv y b
+  return (x + z)</code></pre>
+<p>W <code>calc 5 3</code> dostajesz kolejno x = 20, y = 21 i z = 7. Ostatnie wyrażenie daje Just 27. Zapis <code>x &lt;- e</code> odpowiada <code>e &gt;&gt;= \x -&gt; ...</code>, natomiast let nazywa zwykłą wartość. Return nie przerywa funkcji: wprowadza wynik do kontekstu, tak jak pure.</p>
+<p>W Either String pierwsze Left kończy obliczenie jak Nothing, ale zachowuje komunikat. W liście każdy kolejny krok działa dla każdej dostępnej wartości, a pusta lista usuwa daną gałąź.</p>
+<h2>Trzy podobne wyrażenia</h2>
+<pre><code>map  (safeDiv 12) [2,0,3]  -- [Just 6,Nothing,Just 4]
+mapM (safeDiv 12) [2,0,3]  -- Nothing
+mapM (safeDiv 12) [2,3]    -- Just [6,4]</code></pre>
+<p>Map zachowuje osobne wyniki. MapM zbiera je w jednym kontekście. Dla list oznacza to wszystkie kombinacje: <code>mapM (\x -&gt; [x,-x]) [1,2]</code> daje cztery listy, nie dwie.</p>
+<h2>Stan, parser i dziennik</h2>
+<ul>
+<li><code>runState :: State s a -&gt; s -&gt; (a,s)</code> zwraca wynik i nowy stan. Gdy pierwszy krok zwraca (x,s1), następny to <code>runState (f x) s1</code>, nie <code>runState (f x) s0</code>.</li>
+<li><code>runParser :: Parser a -&gt; String -&gt; Maybe (a,String)</code> zwraca też resztę tekstu. Dla parsera sci wejście <code>&quot;25e3x&quot;</code> daje <code>Just (25000,&quot;x&quot;)</code>. Funkcja parseAll odrzuci ten wynik, bo pozostał znak x.</li>
+<li>W Logged operator bind łączy wpisy w kolejności wykonania. Nawet przy <code>record &quot;a&quot; &gt;&gt; record &quot;b&quot;</code> w dzienniku zostają oba wpisy.</li>
+</ul>
+<h2>Prawa monady</h2>
+<pre><code>return x &gt;&gt;= f   = f x
+m &gt;&gt;= return     = m
+(m &gt;&gt;= f) &gt;&gt;= g  = m &gt;&gt;= (\x -&gt; f x &gt;&gt;= g)</code></pre>
+<p>Dwa pierwsze prawa mówią, że return nie wprowadza dodatkowych efektów. Trzecie pozwala zmieniać nawiasy bez zmiany kolejności kroków. Kompilator sprawdza typy, ale nie dowodzi tych równości.</p>
+<h2>Ćwiczenia</h2>
+<ol start="1">
+<li>Oblicz <code>(dec &gt;=&gt; half) 9</code> i <code>(half &gt;=&gt; dec) 9</code>.</li>
+<li>Co zwróci <code>mapM half [2,4,5]</code>? Co zmieni zastąpienie mapM przez map?</li>
+<li>Czy <code>parseAll sci &quot;25e3&quot;</code> zwróci tę samą wartość co <code>runParser sci &quot;25e3&quot;</code>?</li>
+</ol>
+<details><summary>Rozwiązania</summary>
+<ol start="1">
+<li>Pierwsze wyrażenie daje Just 4, bo 9 przechodzi w 8. Drugie daje Nothing, bo 9 jest nieparzyste.</li>
+<li>MapM zwraca Nothing dla całego obliczenia. Map zwraca [Just 1,Just 2,Nothing].</li>
+<li>Oba rozpoznają liczbę 25000. ParseAll zwraca Just 25000, a runParser zwraca Just (25000,&quot;&quot;) z pustą resztą.</li>
+</ol>
+</details><footer class="links paper-foot"><a href="../../quizy/index.html?wyklad=6">Quiz z wykładu 6</a></footer></article></div></main></body></html>
